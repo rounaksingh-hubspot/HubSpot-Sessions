@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HubSpot + Apollo + RB2B — Wired Right</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300;1,9..40,400&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: rgba(255,255,255,0.04);
+    --surface-hover: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.08);
+    --text: #e8e6e3;
+    --text-dim: #8a8880;
+    --accent: #f97316;
+    --accent-glow: rgba(249,115,22,0.15);
+    --accent2: #3b82f6;
+    --accent2-glow: rgba(59,130,246,0.12);
+    --green: #22c55e;
+    --green-glow: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --serif: 'Instrument Serif', Georgia, serif;
+    --sans: 'DM Sans', system-ui, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
+
+  #canvas-bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .content {
+    position: relative;
+    z-index: 1;
+  }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1.25rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    backdrop-filter: blur(20px);
+    background: rgba(10,10,15,0.7);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .nav-cta {
+    padding: 0.5rem 1.25rem;
+    background: var(--accent);
+    color: #000;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border: none;
+    border-radius: 100px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.3s;
+  }
+
+  .nav-cta:hover { transform: scale(1.05); box-shadow: 0 0 30px var(--accent-glow); }
+
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 8rem 2rem 4rem;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    margin-bottom: 2rem;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .hero-badge .dot {
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  .hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.6rem, 7vw, 5.2rem);
+    line-height: 1.05;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    max-width: 820px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  .hero h1 em { font-style: italic; color: var(--accent); }
+
+  .hero-sub {
+    margin-top: 1.5rem;
+    font-size: 1.1rem;
+    color: var(--text-dim);
+    max-width: 560px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .hero-tools {
+    display: flex;
+    gap: 1rem;
+    margin-top: 3rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+  }
+
+  .tool-pill {
+    padding: 0.5rem 1.2rem;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    background: var(--surface);
+    transition: all 0.3s;
+  }
+
+  .tool-pill:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-glow);
+  }
+
+  .scroll-hint {
+    margin-top: 4rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 1s forwards;
+  }
+
+  .scroll-hint svg {
+    width: 20px; height: 20px;
+    stroke: var(--text-dim);
+    animation: bobDown 2s infinite;
+  }
+
+  section {
+    padding: 6rem 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 4.5vw, 3.2rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-title em { font-style: italic; color: var(--accent); }
+
+  .section-intro {
+    color: var(--text-dim);
+    font-size: 1.05rem;
+    max-width: 620px;
+    margin-bottom: 3rem;
+  }
+
+  .problem-grid {
+    display: grid;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .problem-item {
+    background: var(--bg);
+    padding: 2rem;
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-start;
+    transition: background 0.3s;
+  }
+
+  .problem-item:hover { background: var(--surface); }
+
+  .problem-icon {
+    flex-shrink: 0;
+    width: 36px; height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 1.1rem;
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.15);
+  }
+
+  .problem-item h4 { font-size: 0.95rem; font-weight: 500; margin-bottom: 0.3rem; }
+
+  .problem-item p { color: var(--text-dim); font-size: 0.88rem; line-height: 1.55; }
+
+  .sessions-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .session-card {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--surface);
+    transition: all 0.35s;
+  }
+
+  .session-card:hover {
+    border-color: rgba(255,255,255,0.14);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+
+  .session-header {
+    padding: 1.5rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .session-header-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .session-num {
+    font-family: var(--serif);
+    font-size: 1.5rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .session-header h3 {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    letter-spacing: -0.01em;
+  }
+
+  .session-tag {
+    padding: 0.25rem 0.7rem;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 100px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .session-tag.audit { background: var(--accent2-glow); color: var(--accent2); border: 1px solid rgba(59,130,246,0.2); }
+  .session-tag.build { background: var(--accent-glow); color: var(--accent); border: 1px solid rgba(249,115,22,0.2); }
+  .session-tag.test { background: var(--green-glow); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+
+  .session-body { padding: 1.5rem 2rem; }
+
+  .session-body p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.65; }
+
+  .session-body p + p { margin-top: 0.75rem; }
+
+  .session-body p strong { color: var(--text); font-weight: 500; }
+
+  .session-outcomes {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .outcome-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    background: rgba(34,197,94,0.06);
+    border: 1px solid rgba(34,197,94,0.12);
+    border-radius: 100px;
+    font-size: 0.75rem;
+    color: var(--green);
+  }
+
+  .outcome-chip::before { content: '\2713'; font-size: 0.65rem; }
+
+  .honesty-box {
+    border: 1px solid rgba(249,115,22,0.2);
+    border-radius: 16px;
+    padding: 2.25rem;
+    background: linear-gradient(135deg, rgba(249,115,22,0.04), rgba(59,130,246,0.03));
+    margin-top: 2rem;
+  }
+
+  .honesty-box h4 {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    margin-bottom: 1rem;
+    color: var(--accent);
+  }
+
+  .honesty-box p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.7; }
+
+  .honesty-box p + p { margin-top: 0.75rem; }
+
+  .honesty-box strong { color: var(--text); font-weight: 500; }
+
+  .deliverables-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+
+  .deliverable-card {
+    padding: 1.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    transition: all 0.35s;
+    cursor: default;
+  }
+
+  .deliverable-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3), 0 0 0 1px var(--accent);
+  }
+
+  .deliverable-card .icon { font-size: 1.5rem; margin-bottom: 1rem; }
+
+  .deliverable-card h4 { font-size: 0.92rem; font-weight: 500; margin-bottom: 0.4rem; }
+
+  .deliverable-card p { font-size: 0.82rem; color: var(--text-dim); line-height: 1.5; }
+
+  .scope-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  .scope-box {
+    padding: 1.75rem;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+  }
+
+  .scope-box.in {
+    background: rgba(34,197,94,0.03);
+    border-color: rgba(34,197,94,0.15);
+  }
+
+  .scope-box.out { background: rgba(255,255,255,0.02); }
+
+  .scope-box h4 {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+    font-weight: 600;
+  }
+
+  .scope-box.in h4 { color: var(--green); }
+  .scope-box.out h4 { color: var(--text-dim); }
+
+  .scope-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .scope-list li {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    padding-left: 1.4rem;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .scope-box.in .scope-list li::before {
+    content: '\2713';
+    position: absolute;
+    left: 0;
+    color: var(--green);
+    font-size: 0.75rem;
+  }
+
+  .scope-box.out .scope-list li::before {
+    content: '\2715';
+    position: absolute;
+    left: 0;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    opacity: 0.5;
+  }
+
+  .timeline-block {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .timeline-header {
+    padding: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .timeline-header h3 { font-family: var(--serif); font-size: 1.5rem; }
+
+  .timeline-header p { color: var(--text-dim); font-size: 0.9rem; margin-top: 0.3rem; }
+
+  .timeline-row {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+    transition: background 0.3s;
+  }
+
+  .timeline-row:last-child { border-bottom: none; }
+  .timeline-row:hover { background: var(--surface-hover); }
+
+  .timeline-time {
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    padding-top: 0.15rem;
+    width: 70px;
+    text-align: right;
+  }
+
+  .timeline-row h4 { font-size: 0.92rem; font-weight: 500; margin-bottom: 0.2rem; }
+
+  .timeline-row p { color: var(--text-dim); font-size: 0.84rem; }
+
+  .trust-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 2rem;
+    text-align: center;
+    padding: 3rem 0;
+  }
+
+  .trust-item .num {
+    font-family: var(--serif);
+    font-size: 2.5rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .trust-item p { color: var(--text-dim); font-size: 0.85rem; margin-top: 0.4rem; }
+
+  .cta-section {
+    text-align: center;
+    padding: 8rem 2rem;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .cta-section h2 {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    line-height: 1.1;
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .cta-section h2 em { font-style: italic; color: var(--accent); }
+
+  .cta-section > p { color: var(--text-dim); margin-bottom: 2.5rem; font-size: 1.05rem; }
+
+  .cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1rem 2.5rem;
+    background: var(--accent);
+    color: #000;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.95rem;
+    border: none;
+    border-radius: 100px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.3s;
+  }
+
+  .cta-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 50px var(--accent-glow), 0 0 100px rgba(249,115,22,0.08);
+  }
+
+  .cta-btn svg { width: 18px; height: 18px; stroke: currentColor; }
+
+  .cta-note { margin-top: 1.5rem; font-size: 0.8rem; color: var(--text-dim); }
+
+  footer {
+    text-align: center;
+    padding: 3rem 2rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  @keyframes bobDown {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 640px) {
+    nav { padding: 1rem 1.25rem; }
+    section { padding: 4rem 1.25rem; }
+    .hero { padding: 7rem 1.25rem 3rem; }
+    .hero-tools { gap: 0.5rem; }
+    .tool-pill { font-size: 0.75rem; padding: 0.4rem 0.9rem; }
+    .session-header { padding: 1.25rem 1.5rem; flex-direction: column; align-items: flex-start; }
+    .session-body { padding: 1.25rem 1.5rem; }
+    .scope-split { grid-template-columns: 1fr; }
+    .timeline-row { flex-direction: column; gap: 0.3rem; }
+    .timeline-time { text-align: left; width: auto; }
+    .cta-section { padding: 5rem 1.25rem; }
+    .problem-item { padding: 1.5rem; }
+    .honesty-box { padding: 1.5rem; }
+    .trust-row { gap: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="canvas-bg"></canvas>
+
+<div class="content">
+
+  <nav>
+    <div class="logo">Rounak<span>.</span></div>
+    <a href="#contact" class="nav-cta">Let's Talk</a>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      Available this week
+    </div>
+    <h1>Three tools. One CRM. <em>Zero guesswork.</em></h1>
+    <p class="hero-sub">I'll connect HubSpot, Apollo, and RB2B into a single scoring and routing engine — live on your screen. Realistically, 4 to 6 working sessions.</p>
+    <div class="hero-tools">
+      <span class="tool-pill">HubSpot CRM + Sales Pro</span>
+      <span class="tool-pill">Apollo.io</span>
+      <span class="tool-pill">RB2B</span>
+      <span class="tool-pill">Zoom Meetings</span>
+    </div>
+    <div class="scroll-hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section>
+    <div class="reveal">
+      <span class="section-label">What's Broken</span>
+      <h2 class="section-title">Your data lives in <em>three places</em> and none of them talk</h2>
+      <p class="section-intro">Apollo runs outbound. RB2B catches website visitors. HubSpot holds the contacts. But without the pipes connecting them, your team can't tell a warm lead from a cold one.</p>
+    </div>
+    <div class="problem-grid reveal">
+      <div class="problem-item">
+        <div class="problem-icon">&#9889;</div>
+        <div>
+          <h4>Apollo outbound is invisible inside HubSpot</h4>
+          <p>Reps open a contact and see nothing — no email history, no replies, no sequence activity. They either duplicate work or miss context entirely.</p>
+        </div>
+      </div>
+      <div class="problem-item">
+        <div class="problem-icon">&#128123;</div>
+        <div>
+          <h4>RB2B identifies visitors, but the data sits in a silo</h4>
+          <p>You're paying for website visitor identification and page-level intent, but it's not reaching HubSpot contacts or companies. Nobody acts on it because nobody sees it.</p>
+        </div>
+      </div>
+      <div class="problem-item">
+        <div class="problem-icon">&#127919;</div>
+        <div>
+          <h4>No scoring means every lead looks the same</h4>
+          <p>Without fit + intent scores, there's no way to prioritize. A prospect who visited pricing 3 times gets the same treatment as someone who bounced in 3 seconds.</p>
+        </div>
+      </div>
+      <div class="problem-item">
+        <div class="problem-icon">&#128256;</div>
+        <div>
+          <h4>No routing means hot leads sit in a queue</h4>
+          <p>Even when someone's clearly ready to talk, there's no automatic owner assignment, no SLA task, no deal creation. Somebody has to spot it manually — and they usually don't.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REALISTIC SESSION PLAN -->
+  <section>
+    <div class="reveal">
+      <span class="section-label">The Realistic Plan</span>
+      <h2 class="section-title">Session by session — <em>what actually happens</em></h2>
+      <p class="section-intro">Each session is about 90 minutes, screen shared. I tell you what to click, you do the clicking. Nothing happens off-screen that you can't see or understand.</p>
+    </div>
+
+    <div class="sessions-grid reveal">
+
+      <div class="session-card">
+        <div class="session-header">
+          <div class="session-header-left">
+            <span class="session-num">01</span>
+            <h3>Audit Everything, Map the Data Flow</h3>
+          </div>
+          <span class="session-tag audit">Discovery</span>
+        </div>
+        <div class="session-body">
+          <p>We walk through your <strong>current HubSpot setup</strong> — objects, pipelines, properties, workflows, tracking code, forms, meeting links. Then we open <strong>Apollo's sync settings</strong> and <strong>RB2B's integration panel</strong> to see what's actually connected vs. what's broken or misconfigured.</p>
+          <p>We end by building a <strong>one-page mapping document</strong> together: which system writes which fields, which HubSpot record types get which activities, and which properties will later drive scoring and routing.</p>
+          <p>I'll give you an honest estimate of the remaining sessions based on what we find.</p>
+          <div class="session-outcomes">
+            <span class="outcome-chip">Full system audit</span>
+            <span class="outcome-chip">Data flow map</span>
+            <span class="outcome-chip">Prioritized gap list</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card">
+        <div class="session-header">
+          <div class="session-header-left">
+            <span class="session-num">02</span>
+            <h3>Wire Apollo + RB2B Into HubSpot</h3>
+          </div>
+          <span class="session-tag build">Integration</span>
+        </div>
+        <div class="session-body">
+          <p>We configure <strong>Apollo's HubSpot integration</strong> so outbound emails, replies, and sequence activity appear on the correct Contact and Company timelines. We test with a known contact and verify entries are landing right.</p>
+          <p>Then <strong>RB2B</strong> — confirm tracking code installation, configure the CRM integration, validate properties RB2B writes, and check company-level identification. We test with your live site traffic.</p>
+          <p><strong>Realistic note:</strong> Apollo sync can throw edge cases — duplicate contacts, association mismatches, field mapping conflicts. If troubleshooting takes longer than expected, RB2B validation slides to early session 3. This is common and not a sign of trouble.</p>
+          <div class="session-outcomes">
+            <span class="outcome-chip">Apollo timeline verified</span>
+            <span class="outcome-chip">RB2B properties validated</span>
+            <span class="outcome-chip">Real traffic tested</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card">
+        <div class="session-header">
+          <div class="session-header-left">
+            <span class="session-num">03</span>
+            <h3>Property Schema + Scoring Workflows</h3>
+          </div>
+          <span class="session-tag build">Build</span>
+        </div>
+        <div class="session-body">
+          <p>We create the <strong>property model</strong> — fit score, intent score, total score, lead temperature, routing status, routing reason, and last-scored timestamps. Proper naming conventions, descriptions, and allowed values. Properties on both Contact and Company where needed.</p>
+          <p>Then we build <strong>scoring workflows</strong>. Since you're on Sales Pro without Marketing Hub's built-in lead scoring, we do this with <strong>workflow-based number property updates</strong> — more manual to set up, but it works and it's transparent. Intent scoring from RB2B page visits and Apollo replies. Fit scoring from ICP-matching properties.</p>
+          <p><strong>This is the densest session.</strong> We'll also set guardrails to prevent runaway re-scoring (a common trap with workflow scoring) and define your Cold / Warm / Hot thresholds. If you have many scoring signals, this may need extra time.</p>
+          <div class="session-outcomes">
+            <span class="outcome-chip">Property schema live</span>
+            <span class="outcome-chip">Scoring workflows active</span>
+            <span class="outcome-chip">Re-scoring guardrails set</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card">
+        <div class="session-header">
+          <div class="session-header-left">
+            <span class="session-num">04</span>
+            <h3>Routing, Handoff Rules + Live Testing</h3>
+          </div>
+          <span class="session-tag test">Build + Test</span>
+        </div>
+        <div class="session-body">
+          <p>We build <strong>routing workflows</strong>: score thresholds + ICP criteria + lifecycle stage triggers automatic owner assignment, SLA task creation, and optionally deal creation or sequence enrollment.</p>
+          <p>Then we <strong>test with at least 3 real scenarios</strong>:</p>
+          <p><strong>High fit + high intent</strong> — immediate routing, task creation, deal (if applicable).<br>
+          <strong>High fit + medium intent</strong> — nurture path or delayed routing.<br>
+          <strong>Low fit + high intent</strong> — flagged but doesn't clog the pipeline.</p>
+          <p>Testing always surfaces things. We fix what breaks in real time.</p>
+          <div class="session-outcomes">
+            <span class="outcome-chip">Routing workflows live</span>
+            <span class="outcome-chip">3+ scenarios tested</span>
+            <span class="outcome-chip">Edge cases patched</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="session-card">
+        <div class="session-header">
+          <div class="session-header-left">
+            <span class="session-num">05</span>
+            <h3>QA, Runbook + Clean Handoff</h3>
+          </div>
+          <span class="session-tag test">Deliver</span>
+        </div>
+        <div class="session-body">
+          <p>I deliver a <strong>short runbook</strong>: how scoring works, how routing works, how to debug missing Apollo or RB2B activity, how to test that syncs are still running. Plus a <strong>QA checklist</strong> you can run monthly and a <strong>rollback plan</strong> so you can undo changes safely.</p>
+          <p>We do a final walkthrough of every workflow, property, and integration — and confirm you're comfortable maintaining it without me.</p>
+          <p><strong>If sessions 2–4 went clean,</strong> this doubles as buffer for deferred edge cases. If everything's smooth, we wrap early and you don't pay for time we didn't use.</p>
+          <div class="session-outcomes">
+            <span class="outcome-chip">Runbook delivered</span>
+            <span class="outcome-chip">QA checklist complete</span>
+            <span class="outcome-chip">Rollback plan documented</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="honesty-box reveal">
+      <h4>What actually affects the timeline</h4>
+      <p><strong>4 sessions (best case):</strong> Your HubSpot is fairly clean, Apollo sync is partially working, and RB2B connects without issues. We merge the audit with first fixes in session 1, and combine runbook + QA into session 4.</p>
+      <p><strong>5 sessions (likely):</strong> Some troubleshooting needed on Apollo associations or RB2B data mapping. Scoring needs iteration after first test. Routing uncovers a scenario we didn't plan for. All normal.</p>
+      <p><strong>6 sessions (comfortable):</strong> More scoring signals than expected, complex routing logic, or significant cleanup needed before we can build. Rare but happens.</p>
+      <p><strong>What I won't do:</strong> Rush it and leave you with workflows that break next week. If something needs another session to do properly, I'll say so before we book it — not after.</p>
+    </div>
+  </section>
+
+  <!-- SCOPE -->
+  <section>
+    <div class="reveal">
+      <span class="section-label">Scope</span>
+      <h2 class="section-title">Clear boundaries, <em>no surprises</em></h2>
+    </div>
+    <div class="scope-split reveal">
+      <div class="scope-box in">
+        <h4>What we'll build</h4>
+        <ul class="scope-list">
+          <li>Apollo to HubSpot activity sync, tested</li>
+          <li>RB2B to HubSpot identity + page intent</li>
+          <li>Zoom meeting sync to contact records</li>
+          <li>Fit + intent scoring via Sales Pro workflows</li>
+          <li>Automated routing with SLA tasks</li>
+          <li>Property schema, fully documented</li>
+          <li>3+ tested routing scenarios with screenshots</li>
+          <li>Maintenance runbook + QA + rollback plan</li>
+        </ul>
+      </div>
+      <div class="scope-box out">
+        <h4>Not included</h4>
+        <ul class="scope-list">
+          <li>Separate data warehouse or event store</li>
+          <li>Full HubSpot CRM rebuild or overhaul</li>
+          <li>Custom coded integrations (unless agreed live)</li>
+          <li>Marketing Hub features or migration</li>
+          <li>Ongoing managed services post-handoff</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- DELIVERABLES -->
+  <section>
+    <div class="reveal">
+      <span class="section-label">Deliverables</span>
+      <h2 class="section-title">What you walk away with</h2>
+    </div>
+    <div class="deliverables-grid reveal">
+      <div class="deliverable-card">
+        <div class="icon">&#128279;</div>
+        <h4>Verified Apollo Sync</h4>
+        <p>Outbound emails, replies, and sequence activity visible on the right HubSpot contacts — tested with real data.</p>
+      </div>
+      <div class="deliverable-card">
+        <div class="icon">&#128065;&#65039;</div>
+        <h4>RB2B Visit Trail</h4>
+        <p>Website visitor identity and page-level visits flowing into HubSpot contacts and companies.</p>
+      </div>
+      <div class="deliverable-card">
+        <div class="icon">&#128208;</div>
+        <h4>Property Schema</h4>
+        <p>Fit score, intent score, total score, lead temperature, routing status — named, described, documented.</p>
+      </div>
+      <div class="deliverable-card">
+        <div class="icon">&#9881;&#65039;</div>
+        <h4>Scoring + Routing</h4>
+        <p>Automated scoring from real signals. Routing with owner assignment, SLA tasks, and optional deal creation.</p>
+      </div>
+      <div class="deliverable-card">
+        <div class="icon">&#9989;</div>
+        <h4>Tested Scenarios</h4>
+        <p>At least 3 test cases — high/high, high/medium, low/high — with screenshots of what happened.</p>
+      </div>
+      <div class="deliverable-card">
+        <div class="icon">&#128214;</div>
+        <h4>Runbook + Rollback</h4>
+        <p>Maintenance playbook, monthly QA checklist, and a rollback plan so you're never stuck.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIRST 90 MIN -->
+  <section>
+    <div class="reveal">
+      <span class="section-label">Session 1 Preview</span>
+      <h2 class="section-title">First <em>90 minutes</em> in detail</h2>
+    </div>
+    <div class="timeline-block reveal">
+      <div class="timeline-header">
+        <h3>What happens on our first call</h3>
+        <p>Screen shared — I tell you what to click, you do the clicking</p>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-time">0 – 20m</div>
+        <div>
+          <h4>HubSpot walk-through</h4>
+          <p>We open your HubSpot together. I review objects, pipelines, existing properties, active workflows, tracking code, meeting links, and forms. I'm looking for what's clean and what needs fixing.</p>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-time">20 – 35m</div>
+        <div>
+          <h4>Apollo integration audit</h4>
+          <p>Open Apollo settings, check HubSpot integration config, review what's syncing — email activities, contact creation, field mapping. I flag anything misconfigured.</p>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-time">35 – 50m</div>
+        <div>
+          <h4>RB2B integration audit</h4>
+          <p>Check HubSpot tracking code installation, open RB2B's integration panel, verify what data is and isn't reaching HubSpot. Quick test with your live site traffic.</p>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-time">50 – 75m</div>
+        <div>
+          <h4>Build the mapping document</h4>
+          <p>Together, we create the one-page data flow map: which system writes which fields, which record types get which activities, and which properties we'll use for scoring and routing later.</p>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-time">75 – 90m</div>
+        <div>
+          <h4>Honest timeline + next steps</h4>
+          <p>Based on what we found, I give you a real read on how many sessions we need and in what order. If there's a quick win we can knock out now, we do it. Otherwise we plan session 2 with clear goals.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST NUMBERS -->
+  <section>
+    <div class="trust-row reveal">
+      <div class="trust-item">
+        <div class="num">4–6</div>
+        <p>Realistic sessions</p>
+      </div>
+      <div class="trust-item">
+        <div class="num">~90m</div>
+        <p>Per session</p>
+      </div>
+      <div class="trust-item">
+        <div class="num">100%</div>
+        <p>Live, on your screen</p>
+      </div>
+      <div class="trust-item">
+        <div class="num">0</div>
+        <p>Black boxes</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section" id="contact">
+    <div class="reveal">
+      <h2>Let's see what you're <em>working with</em></h2>
+      <p>A quick call to look at your current setup. I'll tell you honestly how many sessions it'll take — no commitment until you're comfortable with the plan.</p>
+      <a href="#" class="cta-btn">
+        Book a call
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+      <p class="cta-note">I'll respond within a few hours on Upwork</p>
+    </div>
+  </section>
+
+  <footer>
+    Simple systems that survive scale — that's the whole philosophy.
+  </footer>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// 3D network — three color clusters (HubSpot/Apollo/RB2B) slowly connecting
+(function() {
+  const canvas = document.getElementById('canvas-bg');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.z = 50;
+
+  const particleCount = 100;
+  const positions = new Float32Array(particleCount * 3);
+  const pColors = new Float32Array(particleCount * 3);
+  const velocities = [];
+  const spread = 80;
+
+  const clusterCols = [
+    [0.976, 0.451, 0.086],
+    [0.231, 0.510, 0.965],
+    [0.133, 0.773, 0.369],
+  ];
+
+  for (let i = 0; i < particleCount; i++) {
+    const c = i % 3;
+    const ox = (c - 1) * 15;
+    positions[i*3] = ox + (Math.random()-0.5)*spread;
+    positions[i*3+1] = (Math.random()-0.5)*spread;
+    positions[i*3+2] = (Math.random()-0.5)*spread*0.4;
+    pColors[i*3] = clusterCols[c][0];
+    pColors[i*3+1] = clusterCols[c][1];
+    pColors[i*3+2] = clusterCols[c][2];
+    velocities.push({
+      x: (Math.random()-0.5)*0.012,
+      y: (Math.random()-0.5)*0.012,
+      z: (Math.random()-0.5)*0.006
+    });
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+
+  const mat = new THREE.PointsMaterial({
+    size: 0.4,
+    transparent: true,
+    opacity: 0.55,
+    vertexColors: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+
+  scene.add(new THREE.Points(geo, mat));
+
+  const lineMat = new THREE.LineBasicMaterial({
+    color: 0xf97316,
+    transparent: true,
+    opacity: 0.05,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+
+  let lm;
+  function updateLines() {
+    if (lm) { lm.geometry.dispose(); scene.remove(lm); }
+    const lp = [];
+    for (let i = 0; i < particleCount; i++) {
+      for (let j = i+1; j < particleCount; j++) {
+        const dx=positions[i*3]-positions[j*3], dy=positions[i*3+1]-positions[j*3+1], dz=positions[i*3+2]-positions[j*3+2];
+        if (Math.sqrt(dx*dx+dy*dy+dz*dz) < 16) {
+          lp.push(positions[i*3],positions[i*3+1],positions[i*3+2],positions[j*3],positions[j*3+1],positions[j*3+2]);
+        }
+      }
+    }
+    if (lp.length) {
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute('position', new THREE.Float32BufferAttribute(lp,3));
+      lm = new THREE.LineSegments(lg, lineMat);
+      scene.add(lm);
+    }
+  }
+
+  let mx=0,my=0;
+  document.addEventListener('mousemove', e => {
+    mx = (e.clientX/window.innerWidth-0.5)*2;
+    my = (e.clientY/window.innerHeight-0.5)*2;
+  });
+
+  let sy=0;
+  window.addEventListener('scroll', () => { sy=window.pageYOffset; });
+
+  let f=0;
+  function animate() {
+    requestAnimationFrame(animate);
+    f++;
+    for (let i=0;i<particleCount;i++) {
+      positions[i*3]+=velocities[i].x;
+      positions[i*3+1]+=velocities[i].y;
+      positions[i*3+2]+=velocities[i].z;
+      if(positions[i*3]>spread/2)positions[i*3]=-spread/2;
+      if(positions[i*3]<-spread/2)positions[i*3]=spread/2;
+      if(positions[i*3+1]>spread/2)positions[i*3+1]=-spread/2;
+      if(positions[i*3+1]<-spread/2)positions[i*3+1]=spread/2;
+    }
+    geo.attributes.position.needsUpdate=true;
+    if(f%3===0)updateLines();
+    camera.position.x+=(mx*3-camera.position.x)*0.02;
+    camera.position.y+=(-my*2-camera.position.y)*0.02;
+    camera.lookAt(0,0,0);
+    const o=Math.max(0,1-sy/(window.innerHeight*2));
+    mat.opacity=0.55*o;
+    lineMat.opacity=0.05*o;
+    renderer.render(scene,camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+})();
+
+// Scroll reveal
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+</script>
+
+</body>
+</html>
